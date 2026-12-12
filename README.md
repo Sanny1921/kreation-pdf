@@ -9,7 +9,7 @@ Everything runs in the browser, so there is no server, no database and nothing t
 - `styles.css` — layout and design
 - `app.js` — file handling, PDF building, watermark stamping
 - `config.js` — **settings: the watermark text, opacity, angle and size live here**
-- `pdf-lib.min.js` — pdf-lib, bundled so the tool works offline and does not depend on a CDN
+- pdf-lib is loaded from jsDelivr (with unpkg as a spare), so the repo stays small and the page caches it after the first visit
 
 ## Changing the watermark
 
@@ -37,10 +37,6 @@ python3 -m http.server 8000
 
 ## Hosting
 
-Deployed on Antideploy as a static site. Redeploy with:
+GitHub Pages serves it from the `main` branch: https://sanny1921.github.io/kreation-pdf/
 
-```
-tar czf - --exclude=.git . |
-  curl -X POST "https://antideploy.com/api/v1/deploy?applicationId=<id>" \
-    -H "Authorization: Bearer $ANTIDEPLOY_KEY" -F "archive=@-"
-```
+Any push to `main` redeploys the site.
