@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f3f1">
 <title>KREATION PDF Studio</title>
-<meta name="description" content="Turn photos into a single PDF, or merge PDFs, with the KREATION watermark on every page. Everything runs in your browser.">
+<meta name="description" content="Turn photos into a single PDF, or merge PDFs, with a scan filter and the KREATION watermark on every page. Everything runs in your browser.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -18,7 +18,7 @@
 <main>
   <section class="intro">
     <h1>One PDF, watermarked.</h1>
-    <p class="lede">Add photos or PDFs, set the order, and get a single PDF with the KREATION mark stamped on every page. Your files never leave this device.</p>
+    <p class="lede">Add photos or PDFs, pick a filter to clean them up, and get a single PDF with the KREATION mark stamped on every page. Your files never leave this device.</p>
   </section>
 
   <div class="tool">
@@ -50,6 +50,39 @@
       <div class="list-foot" id="listFoot" hidden>
         <span id="listMeta"></span>
         <button class="link-btn" id="clearBtn" type="button">Clear all</button>
+      </div>
+    </section>
+
+    <section class="card" id="filterCard">
+      <div class="filters-head">
+        <span class="field-label">Filter</span>
+        <span class="filters-note">Every page</span>
+      </div>
+      <div class="filter-grid" role="radiogroup" aria-label="Page filter">
+        <button class="filter-btn is-active" type="button" role="radio" aria-checked="true" data-filter="original">
+          <span class="filter-name">Original</span>
+          <span class="filter-desc">As shot</span>
+        </button>
+        <button class="filter-btn" type="button" role="radio" aria-checked="false" data-filter="scan">
+          <span class="filter-name">Scan</span>
+          <span class="filter-desc">White page, black ink</span>
+        </button>
+        <button class="filter-btn" type="button" role="radio" aria-checked="false" data-filter="gray">
+          <span class="filter-name">Grayscale</span>
+          <span class="filter-desc">Black and white</span>
+        </button>
+        <button class="filter-btn" type="button" role="radio" aria-checked="false" data-filter="enhance">
+          <span class="filter-name">Enhance</span>
+          <span class="filter-desc">Crisper, more contrast</span>
+        </button>
+      </div>
+      <div class="preview" id="preview">
+        <div class="preview-frame">
+          <canvas id="previewCanvas" width="480" height="360"></canvas>
+          <p class="preview-empty" id="previewEmpty">Add a photo or a PDF to see the filter here.</p>
+          <span class="preview-badge" id="previewBadge" hidden>Preview</span>
+        </div>
+        <p class="preview-caption" id="previewCaption"></p>
       </div>
     </section>
 
@@ -88,6 +121,7 @@
     <h2>How it works</h2>
     <ul>
       <li><strong>Add and arrange.</strong> Photos and PDFs are processed in the order shown. Use the arrows to move a file up or down.</li>
+      <li><strong>Filter.</strong> Scan whitens the page and darkens the ink, even when the light was uneven. Grayscale and Enhance are lighter touches. It applies to every photo, and to every page of a PDF (a filtered PDF page becomes an image).</li>
       <li><strong>Stamp.</strong> Every page gets the watermark in a corner-to-corner diagonal, light enough to read the page under it.</li>
       <li><strong>Download.</strong> The PDF is built on your phone. Nothing is uploaded and no account is needed.</li>
     </ul>
