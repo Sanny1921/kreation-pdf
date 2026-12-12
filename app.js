@@ -367,8 +367,12 @@
     renderList();
   }
 
+  // Adding a PDF is the first thing that needs pdf-lib, so bind it here first: ensurePdfLib()
+  // is what assigns PDFDocument, and until it has run that reference is null and every file
+  // gets reported as unreadable. Only the Create path used to call it, so the PDF tab failed
+  // on the first file after every page load.
   function addPdfs(files) {
-    files.forEach(function (file) {
+    var items = files.map(function (file) {
       var item = {
         id: 'f' + (++seq),
         kind: 'pdf',
@@ -378,20 +382,63 @@
         pages: 0
       };
       state.lists.pdfs.push(item);
-      file.arrayBuffer().then(function (buf) {
-        item.bytes = buf;
-        return PDFDocument.load(buf, { ignoreEncryption: true });
-      }).then(function (doc) {
-        item.pages = doc.getPageCount();
-        renderList();
-      }).catch(function () {
-        var index = state.lists.pdfs.indexOf(item);
-        if (index >= 0) state.lists.pdfs.splice(index, 1);
-        renderList();
-        showAlert('"' + item.name + '" could not be read. It may be password-protected or damaged.');
-      });
+      return item;
     });
     renderList();
+
+    ensurePdfLib().then(function () {
+      return items.reduce(function (chain, item) {
+        return chain.then(function () { return inspectPdf(item); });
+      }, Promise.resolve());
+    }).catch(function (err) {
+      items.forEach(function (item) { dropPdfItem(item); });
+      renderList();
+      showAlert((err && err.message) || 'The PDF engine could not be loaded. Check the connection and try again.');
+    });
+  }
+
+  // Read one PDF just far enough to know its page count, and say plainly why it failed
+  // if it did. pdf-lib cannot decrypt, so a locked file is caught here instead of turning
+  // into a broken merge later.
+  function inspectPdf(item) {
+    return item.file.arrayBuffer().then(function (buf) {
+      item.bytes = buf;
+      return PDFDocument.load(buf, { ignoreEncryption: true });
+    }).then(function (doc) {
+      if (doc.isEncrypted) {
+        dropPdfItem(item);
+        renderList();
+        showAlert('"' + item.name + '" is password-protected. Remove the password, then add it again.');
+        return;
+      }
+      item.pages = doc.getPageCount();
+      renderList();
+    }).catch(function (err) {
+      dropPdfItem(item);
+      renderList();
+      showAlert(readFailureMessage(item.name, err));
+    });
+  }
+
+  function dropPdfItem(item) {
+    var index = state.lists.pdfs.indexOf(item);
+    if (index >= 0) state.lists.pdfs.splice(index, 1);
+  }
+
+  // A read failure names the file and the actual reason instead of blaming the file
+  // for being damaged. A locked file is called what it is.
+  function readFailureMessage(name, err) {
+    var reason = (err && err.message) ? String(err.message) : '';
+    if (/encrypt|password/i.test(reason)) {
+      return '"' + name + '" is password-protected. Remove the password, then add it again.';
+    }
+    if (/memory|allocation/i.test(reason)) {
+      return '"' + name + '" is too large for this device to open. Try a smaller file.';
+    }
+    if (!reason) {
+      return '"' + name + '" could not be read, and the browser gave no reason. Try another copy of the file.';
+    }
+    return '"' + name + '" could not be read: ' + reason;
   }
 
   /* ---------- filters ---------- */
@@ -1008,7 +1055,10 @@
       try {
         source = await PDFDocument.load(bytes, { ignoreEncryption: true });
       } catch (e) {
-        throw new Error('"' + item.name + '" could not be opened. It may be password-protected or damaged.');
+        throw new Error(readFailureMessage(item.name, e));
+      }
+      if (source.isEncrypted) {
+        throw new Error('"' + item.name + '" is password-protected. Remove the password, then add it again.');
       }
       if (!raster) {
         var pages = await out.copyPages(source, source.getPageIndices());
@@ -1062,7 +1112,7 @@
 
   function errorMessage(err) {
     var msg = (err && err.message) ? err.message : 'Something went wrong.';
-    if (/password|encrypt/i.test(msg)) return 'That PDF is password-protected. Remove the password and try again.';
+    if (/password|encrypt/i.test(msg)) return 'That PDF is password-protected. Remove the password, then add it again.';
     if (/memory|allocation/i.test(msg)) return 'That file is too large for this device to handle. Try fewer photos at a time.';
     return msg;
   }
